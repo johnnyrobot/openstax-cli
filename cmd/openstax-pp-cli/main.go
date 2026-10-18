@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/johnnylibretexts-ai/openstax-cli/internal/cli"
+	"github.com/johnnyrobot/openstax-cli/internal/cli"
 )
 
 func main() {

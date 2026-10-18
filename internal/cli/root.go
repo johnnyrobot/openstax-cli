@@ -10,7 +10,7 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"github.com/johnnylibretexts-ai/openstax-cli/internal/openstax"
+	"github.com/johnnyrobot/openstax-cli/internal/openstax"
 	"github.com/spf13/cobra"
 )
 

@@ -1,4 +1,4 @@
-module github.com/johnnylibretexts-ai/openstax-cli
+module github.com/johnnyrobot/openstax-cli
 
 go 1.26
 
