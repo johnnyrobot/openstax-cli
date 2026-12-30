@@ -1,0 +1,17 @@
+Search OpenStax textbooks by title, slug, and subject.
+
+Usage:
+  openstax-pp-cli search QUERY [flags]
+
+Flags:
+  -h, --help              help for search
+      --include-retired   Include retired books
+      --limit int         Agent result limit (default 5, maximum 100)
+      --offset int        Agent result offset
+      --subject string    Filter by subject or subject category
+
+Global Flags:
+      --agent              Use the compact, versioned agent JSON contract
+      --json               Output complete JSON
+      --no-cache           Ignore the cached catalog and fetch a fresh copy
+      --timeout duration   HTTP request timeout; for PDF downloads this bounds the response headers, not the transfer (default 1m0s)

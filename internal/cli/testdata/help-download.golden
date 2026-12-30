@@ -1,0 +1,17 @@
+Download a textbook PDF or save extracted content to a file.
+
+Usage:
+  openstax-pp-cli download BOOK [flags]
+
+Flags:
+      --all             Extract all pages for text/html/json (default true)
+  -h, --help            help for download
+      --kind string     Download kind: pdf, text, json, html (default "pdf")
+  -o, --output string   Output file path
+      --page string     Page slug/id for extracted text/html/json
+
+Global Flags:
+      --agent              Use the compact, versioned agent JSON contract
+      --json               Output complete JSON
+      --no-cache           Ignore the cached catalog and fetch a fresh copy
+      --timeout duration   HTTP request timeout; for PDF downloads this bounds the response headers, not the transfer (default 1m0s)

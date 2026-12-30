@@ -1,0 +1,16 @@
+Print a textbook table of contents.
+
+Usage:
+  openstax-pp-cli toc BOOK [flags]
+
+Flags:
+      --flat         Print only extractable pages
+  -h, --help         help for toc
+      --limit int    Agent page limit (default 20, maximum 100)
+      --offset int   Agent page offset
+
+Global Flags:
+      --agent              Use the compact, versioned agent JSON contract
+      --json               Output complete JSON
+      --no-cache           Ignore the cached catalog and fetch a fresh copy
+      --timeout duration   HTTP request timeout; for PDF downloads this bounds the response headers, not the transfer (default 1m0s)

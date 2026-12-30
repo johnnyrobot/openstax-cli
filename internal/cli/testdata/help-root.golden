@@ -1,0 +1,26 @@
+Search and extract OpenStax textbook content from the public catalog and archive.
+
+Usage:
+  openstax-pp-cli [command]
+
+Available Commands:
+  books       List OpenStax textbooks.
+  completion  Generate the autocompletion script for the specified shell
+  doctor      Check OpenStax catalog connectivity.
+  download    Download a textbook PDF or save extracted content to a file.
+  extract     Extract a page or an entire textbook as text, JSON, or HTML.
+  help        Help about any command
+  info        Show catalog and archive metadata for a textbook.
+  schema      Describe the compact agent command contract.
+  search      Search OpenStax textbooks by title, slug, and subject.
+  toc         Print a textbook table of contents.
+
+Flags:
+      --agent              Use the compact, versioned agent JSON contract
+  -h, --help               help for openstax-pp-cli
+      --json               Output complete JSON
+      --no-cache           Ignore the cached catalog and fetch a fresh copy
+      --timeout duration   HTTP request timeout; for PDF downloads this bounds the response headers, not the transfer (default 1m0s)
+  -v, --version            version for openstax-pp-cli
+
+Use "openstax-pp-cli [command] --help" for more information about a command.
