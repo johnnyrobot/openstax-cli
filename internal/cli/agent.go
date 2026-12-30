@@ -177,8 +177,7 @@ func writeAgentError(w io.Writer, err error) error {
 }
 
 func classifyAgentError(err error) agentErrorPayload {
-	var inputErr *agentInputError
-	if errors.As(err, &inputErr) {
+	if inputErr, ok := errors.AsType[*agentInputError](err); ok {
 		return agentErrorPayload{Code: inputErr.Code, Message: inputErr.Message, Suggestion: inputErr.Suggestion}
 	}
 
@@ -211,13 +210,11 @@ func classifyAgentError(err error) agentErrorPayload {
 		payload.Retryable = true
 		payload.Suggestion = "Retry later."
 	default:
-		var netErr net.Error
-		var pathErr *os.PathError
-		if errors.As(err, &netErr) {
+		if _, ok := errors.AsType[net.Error](err); ok {
 			payload.Code = "network_error"
 			payload.Retryable = true
 			payload.Suggestion = "Check connectivity with doctor, then retry."
-		} else if errors.As(err, &pathErr) {
+		} else if _, ok := errors.AsType[*os.PathError](err); ok {
 			payload.Code = "file_error"
 			payload.Suggestion = "Use an explicit writable path with --output."
 		}
@@ -287,10 +284,7 @@ func agentWindow(total, offset, limit, defaultLimit, maxLimit int) (int, int, ag
 	if maxLimit > 0 && limit > maxLimit {
 		return 0, 0, agentMeta{}, &agentInputError{Code: "limit_too_large", Message: fmt.Sprintf("limit %d exceeds the agent maximum of %d", limit, maxLimit), Suggestion: fmt.Sprintf("Use --limit %d or less and follow next_offset.", maxLimit)}
 	}
-	start := offset
-	if start > total {
-		start = total
-	}
+	start := min(offset, total)
 	end := total
 	if limit > 0 && start+limit < end {
 		end = start + limit
@@ -314,10 +308,7 @@ func compactExtractedPage(page openstax.ExtractedPage, startChar, maxChars int) 
 	if startChar > len(runes) {
 		return agentExtractedPage{}, &agentInputError{Code: "start_char_out_of_range", Message: fmt.Sprintf("start-char %d exceeds page length %d", startChar, len(runes)), Suggestion: "Use the total_chars value from the previous response."}
 	}
-	end := startChar + maxChars
-	if end > len(runes) {
-		end = len(runes)
-	}
+	end := min(startChar+maxChars, len(runes))
 	result := agentExtractedPage{
 		BookSlug:   openstax.BookSlug(page.BookSlug),
 		PageSlug:   page.PageSlug,

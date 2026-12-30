@@ -45,7 +45,7 @@ func TestCatalogCacheAvoidsRefetching(t *testing.T) {
 	server := catalogServer(t, &hits)
 	client := New(0)
 
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		got, err := catalogVia(t, client, server.URL)
 		if err != nil {
 			t.Fatalf("catalog fetch %d: %v", i, err)
@@ -137,7 +137,7 @@ func TestUnwritableCacheIsNotFatal(t *testing.T) {
 	server := catalogServer(t, &hits)
 	client := New(0)
 
-	for i := 0; i < 2; i++ {
+	for i := range 2 {
 		if _, err := catalogVia(t, client, server.URL); err != nil {
 			t.Fatalf("fetch %d without a cache dir: %v", i, err)
 		}
