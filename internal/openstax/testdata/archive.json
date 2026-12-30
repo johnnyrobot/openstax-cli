@@ -1,0 +1,16 @@
+{
+  "title": "Sample Science",
+  "slug": "sample-science",
+  "id": "book-id",
+  "version": "3.1",
+  "license": {"name":"Example license","url":"https://example.org/license"},
+  "tree": {
+    "contents": [{
+      "title": "Chapter One",
+      "contents": [
+        {"id":"p1@9","slug":"light","title":"<b>Light</b>","toc_type":"book-content"},
+        {"id":"p2@8","slug":"waves","title":"Waves &amp; Sound","toc_type":"book-content"}
+      ]
+    }]
+  }
+}
