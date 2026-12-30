@@ -29,7 +29,6 @@ type openstaxClient interface {
 	ResolveBook(context.Context, string) (openstax.Book, error)
 	ArchiveBook(context.Context, openstax.Book) (openstax.ArchiveBook, error)
 	PageXHTML(context.Context, openstax.ArchiveBook, openstax.TOCNode) ([]byte, string, error)
-	Get(context.Context, string) ([]byte, error)
 	Download(context.Context, string, io.Writer) (int64, error)
 }
 
@@ -37,13 +36,6 @@ type clientFactory func(time.Duration) openstaxClient
 
 func Execute() error {
 	return executeArgs(os.Args[1:], os.Stdout, os.Stderr)
-}
-
-func RootCmd() *cobra.Command {
-	root, _ := rootCmdWithClient(func(timeout time.Duration) openstaxClient {
-		return openstax.New(timeout)
-	})
-	return root
 }
 
 // rootCmdWithClient also returns the parsed flag set so that callers can tell
