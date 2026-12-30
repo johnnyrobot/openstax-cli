@@ -334,7 +334,7 @@ func extractCmd(f *flags) *cobra.Command {
 				}
 				page, ok := openstax.FindPage(archive.Tree, pageRef)
 				if !ok {
-					return fmt.Errorf("page %q not found in %s", pageRef, archive.Title)
+					return fmt.Errorf("page %q %w in %s", pageRef, openstax.ErrPageNotFound, archive.Title)
 				}
 				pages = []openstax.TOCNode{page}
 				if f.agent {
@@ -442,7 +442,7 @@ func downloadCmd(f *flags) *cobra.Command {
 					}
 					page, ok := openstax.FindPage(archive.Tree, pageRef)
 					if !ok {
-						return fmt.Errorf("page %q not found in %s", pageRef, archive.Title)
+						return fmt.Errorf("page %q %w in %s", pageRef, openstax.ErrPageNotFound, archive.Title)
 					}
 					pages = []openstax.TOCNode{page}
 				}

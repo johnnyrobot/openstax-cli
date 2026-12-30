@@ -182,33 +182,34 @@ func classifyAgentError(err error) agentErrorPayload {
 	}
 
 	message := err.Error()
+	status, isStatus := errors.AsType[openstax.StatusError](err)
 	lower := strings.ToLower(message)
 	payload := agentErrorPayload{Code: "operation_failed", Message: message}
 	switch {
-	case strings.Contains(lower, "unknown command"):
-		payload.Code = "unknown_command"
-		payload.Suggestion = "Run 'openstax-pp-cli schema --agent' and choose one listed command."
-	case strings.Contains(lower, "unknown flag"), strings.Contains(lower, "accepts ") && strings.Contains(lower, "arg"):
-		payload.Code = "invalid_arguments"
-		payload.Suggestion = "Run 'openstax-pp-cli schema --agent' for the compact command contract."
-	case strings.Contains(lower, "book ") && strings.Contains(lower, "not found"):
+	case errors.Is(err, openstax.ErrBookNotFound):
 		payload.Code = "book_not_found"
 		payload.Suggestion = "Run search with the same title or subject, then reuse the returned slug."
-	case strings.Contains(lower, "page ") && strings.Contains(lower, "not found"):
+	case errors.Is(err, openstax.ErrPageNotFound):
 		payload.Code = "page_not_found"
 		payload.Suggestion = "Run toc for the book, then reuse a returned page slug."
 	case errors.Is(err, context.DeadlineExceeded):
 		payload.Code = "timeout"
 		payload.Retryable = true
 		payload.Suggestion = "Retry once or increase --timeout."
-	case strings.Contains(lower, "http 429"):
+	case isStatus && status.Status == 429:
 		payload.Code = "rate_limited"
 		payload.Retryable = true
 		payload.Suggestion = "Wait before retrying."
-	case strings.Contains(lower, "http 5"):
+	case isStatus && status.Status >= 500 && status.Status < 600:
 		payload.Code = "upstream_error"
 		payload.Retryable = true
 		payload.Suggestion = "Retry later."
+	case strings.Contains(lower, "unknown command"):
+		payload.Code = "unknown_command"
+		payload.Suggestion = "Run 'openstax-pp-cli schema --agent' and choose one listed command."
+	case strings.Contains(lower, "unknown flag"), strings.Contains(lower, "accepts ") && strings.Contains(lower, "arg"):
+		payload.Code = "invalid_arguments"
+		payload.Suggestion = "Run 'openstax-pp-cli schema --agent' for the compact command contract."
 	default:
 		if _, ok := errors.AsType[net.Error](err); ok {
 			payload.Code = "network_error"
