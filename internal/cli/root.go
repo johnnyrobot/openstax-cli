@@ -29,7 +29,6 @@ type openstaxClient interface {
 	ResolveBook(context.Context, string) (openstax.Book, error)
 	ArchiveBook(context.Context, openstax.Book) (openstax.ArchiveBook, error)
 	PageXHTML(context.Context, openstax.ArchiveBook, openstax.TOCNode) ([]byte, string, error)
-	Get(context.Context, string) ([]byte, error)
 	Download(context.Context, string, io.Writer) (int64, error)
 }
 
@@ -37,13 +36,6 @@ type clientFactory func(time.Duration) openstaxClient
 
 func Execute() error {
 	return executeArgs(os.Args[1:], os.Stdout, os.Stderr)
-}
-
-func RootCmd() *cobra.Command {
-	root, _ := rootCmdWithClient(func(timeout time.Duration) openstaxClient {
-		return openstax.New(timeout)
-	})
-	return root
 }
 
 // rootCmdWithClient also returns the parsed flag set so that callers can tell
@@ -153,63 +145,43 @@ func doctorCmd(f *flags) *cobra.Command {
 }
 
 func booksCmd(f *flags) *cobra.Command {
-	var subject string
-	var includeRetired bool
-	var limit int
-	var offset int
-	cmd := &cobra.Command{
-		Use:   "books",
-		Short: "List OpenStax textbooks.",
-		Args:  cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			c, ctx := clientAndContext(f)
-			cat, err := c.Catalog(ctx)
-			if err != nil {
-				return err
-			}
-			books := openstax.SearchBooks(cat.Books, "", subject, includeRetired)
-			if f.agent {
-				start, end, meta, err := agentWindow(len(books), offset, limit, 10, 100)
-				if err != nil {
-					return err
-				}
-				return writeAgentSuccess(cmd.OutOrStdout(), "books", summarizeBooks(books[start:end]), &meta)
-			}
-			if f.asJSON {
-				return openstax.WriteJSON(cmd.OutOrStdout(), books)
-			}
-			return writeBooksTable(cmd.OutOrStdout(), books)
-		},
-	}
-	cmd.Flags().StringVar(&subject, "subject", "", "Filter by subject or subject category")
-	cmd.Flags().BoolVar(&includeRetired, "include-retired", false, "Include retired books")
-	cmd.Flags().IntVar(&limit, "limit", 0, "Agent result limit (default 10, maximum 100)")
-	cmd.Flags().IntVar(&offset, "offset", 0, "Agent result offset")
-	return cmd
+	return listCmd(f, "books", "List OpenStax textbooks.", "books", 10, false)
 }
 
 func searchCmd(f *flags) *cobra.Command {
+	return listCmd(f, "search QUERY", "Search OpenStax textbooks by title, slug, and subject.", "search", 5, true)
+}
+
+func listCmd(f *flags, use, short, name string, defaultLimit int, takesQuery bool) *cobra.Command {
+	validate := cobra.NoArgs
+	if takesQuery {
+		validate = cobra.ExactArgs(1)
+	}
 	var subject string
 	var includeRetired bool
 	var limit int
 	var offset int
 	cmd := &cobra.Command{
-		Use:   "search QUERY",
-		Short: "Search OpenStax textbooks by title, slug, and subject.",
-		Args:  cobra.ExactArgs(1),
+		Use:   use,
+		Short: short,
+		Args:  validate,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c, ctx := clientAndContext(f)
 			cat, err := c.Catalog(ctx)
 			if err != nil {
 				return err
 			}
-			books := openstax.SearchBooks(cat.Books, args[0], subject, includeRetired)
+			var query string
+			if takesQuery {
+				query = args[0]
+			}
+			books := openstax.SearchBooks(cat.Books, query, subject, includeRetired)
 			if f.agent {
-				start, end, meta, err := agentWindow(len(books), offset, limit, 5, 100)
+				start, end, meta, err := agentWindow(len(books), offset, limit, defaultLimit, 100)
 				if err != nil {
 					return err
 				}
-				return writeAgentSuccess(cmd.OutOrStdout(), "search", summarizeBooks(books[start:end]), &meta)
+				return writeAgentSuccess(cmd.OutOrStdout(), name, summarizeBooks(books[start:end]), &meta)
 			}
 			if f.asJSON {
 				return openstax.WriteJSON(cmd.OutOrStdout(), books)
@@ -219,7 +191,7 @@ func searchCmd(f *flags) *cobra.Command {
 	}
 	cmd.Flags().StringVar(&subject, "subject", "", "Filter by subject or subject category")
 	cmd.Flags().BoolVar(&includeRetired, "include-retired", false, "Include retired books")
-	cmd.Flags().IntVar(&limit, "limit", 0, "Agent result limit (default 5, maximum 100)")
+	cmd.Flags().IntVar(&limit, "limit", 0, fmt.Sprintf("Agent result limit (default %d, maximum 100)", defaultLimit))
 	cmd.Flags().IntVar(&offset, "offset", 0, "Agent result offset")
 	return cmd
 }
@@ -362,7 +334,7 @@ func extractCmd(f *flags) *cobra.Command {
 				}
 				page, ok := openstax.FindPage(archive.Tree, pageRef)
 				if !ok {
-					return fmt.Errorf("page %q not found in %s", pageRef, archive.Title)
+					return fmt.Errorf("page %q %w in %s", pageRef, openstax.ErrPageNotFound, archive.Title)
 				}
 				pages = []openstax.TOCNode{page}
 				if f.agent {
@@ -470,7 +442,7 @@ func downloadCmd(f *flags) *cobra.Command {
 					}
 					page, ok := openstax.FindPage(archive.Tree, pageRef)
 					if !ok {
-						return fmt.Errorf("page %q not found in %s", pageRef, archive.Title)
+						return fmt.Errorf("page %q %w in %s", pageRef, openstax.ErrPageNotFound, archive.Title)
 					}
 					pages = []openstax.TOCNode{page}
 				}

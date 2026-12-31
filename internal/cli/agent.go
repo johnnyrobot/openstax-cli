@@ -177,47 +177,45 @@ func writeAgentError(w io.Writer, err error) error {
 }
 
 func classifyAgentError(err error) agentErrorPayload {
-	var inputErr *agentInputError
-	if errors.As(err, &inputErr) {
+	if inputErr, ok := errors.AsType[*agentInputError](err); ok {
 		return agentErrorPayload{Code: inputErr.Code, Message: inputErr.Message, Suggestion: inputErr.Suggestion}
 	}
 
 	message := err.Error()
+	status, isStatus := errors.AsType[openstax.StatusError](err)
 	lower := strings.ToLower(message)
 	payload := agentErrorPayload{Code: "operation_failed", Message: message}
 	switch {
-	case strings.Contains(lower, "unknown command"):
-		payload.Code = "unknown_command"
-		payload.Suggestion = "Run 'openstax-pp-cli schema --agent' and choose one listed command."
-	case strings.Contains(lower, "unknown flag"), strings.Contains(lower, "accepts ") && strings.Contains(lower, "arg"):
-		payload.Code = "invalid_arguments"
-		payload.Suggestion = "Run 'openstax-pp-cli schema --agent' for the compact command contract."
-	case strings.Contains(lower, "book ") && strings.Contains(lower, "not found"):
+	case errors.Is(err, openstax.ErrBookNotFound):
 		payload.Code = "book_not_found"
 		payload.Suggestion = "Run search with the same title or subject, then reuse the returned slug."
-	case strings.Contains(lower, "page ") && strings.Contains(lower, "not found"):
+	case errors.Is(err, openstax.ErrPageNotFound):
 		payload.Code = "page_not_found"
 		payload.Suggestion = "Run toc for the book, then reuse a returned page slug."
 	case errors.Is(err, context.DeadlineExceeded):
 		payload.Code = "timeout"
 		payload.Retryable = true
 		payload.Suggestion = "Retry once or increase --timeout."
-	case strings.Contains(lower, "http 429"):
+	case isStatus && status.Status == 429:
 		payload.Code = "rate_limited"
 		payload.Retryable = true
 		payload.Suggestion = "Wait before retrying."
-	case strings.Contains(lower, "http 5"):
+	case isStatus && status.Status >= 500 && status.Status < 600:
 		payload.Code = "upstream_error"
 		payload.Retryable = true
 		payload.Suggestion = "Retry later."
+	case strings.Contains(lower, "unknown command"):
+		payload.Code = "unknown_command"
+		payload.Suggestion = "Run 'openstax-pp-cli schema --agent' and choose one listed command."
+	case strings.Contains(lower, "unknown flag"), strings.Contains(lower, "accepts ") && strings.Contains(lower, "arg"):
+		payload.Code = "invalid_arguments"
+		payload.Suggestion = "Run 'openstax-pp-cli schema --agent' for the compact command contract."
 	default:
-		var netErr net.Error
-		var pathErr *os.PathError
-		if errors.As(err, &netErr) {
+		if _, ok := errors.AsType[net.Error](err); ok {
 			payload.Code = "network_error"
 			payload.Retryable = true
 			payload.Suggestion = "Check connectivity with doctor, then retry."
-		} else if errors.As(err, &pathErr) {
+		} else if _, ok := errors.AsType[*os.PathError](err); ok {
 			payload.Code = "file_error"
 			payload.Suggestion = "Use an explicit writable path with --output."
 		}
@@ -287,10 +285,7 @@ func agentWindow(total, offset, limit, defaultLimit, maxLimit int) (int, int, ag
 	if maxLimit > 0 && limit > maxLimit {
 		return 0, 0, agentMeta{}, &agentInputError{Code: "limit_too_large", Message: fmt.Sprintf("limit %d exceeds the agent maximum of %d", limit, maxLimit), Suggestion: fmt.Sprintf("Use --limit %d or less and follow next_offset.", maxLimit)}
 	}
-	start := offset
-	if start > total {
-		start = total
-	}
+	start := min(offset, total)
 	end := total
 	if limit > 0 && start+limit < end {
 		end = start + limit
@@ -314,10 +309,7 @@ func compactExtractedPage(page openstax.ExtractedPage, startChar, maxChars int) 
 	if startChar > len(runes) {
 		return agentExtractedPage{}, &agentInputError{Code: "start_char_out_of_range", Message: fmt.Sprintf("start-char %d exceeds page length %d", startChar, len(runes)), Suggestion: "Use the total_chars value from the previous response."}
 	}
-	end := startChar + maxChars
-	if end > len(runes) {
-		end = len(runes)
-	}
+	end := min(startChar+maxChars, len(runes))
 	result := agentExtractedPage{
 		BookSlug:   openstax.BookSlug(page.BookSlug),
 		PageSlug:   page.PageSlug,

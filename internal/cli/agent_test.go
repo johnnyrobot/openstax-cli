@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net"
 	"os"
 	"strings"
@@ -213,11 +214,11 @@ func TestClassifyAgentError(t *testing.T) {
 		{"command", cobraError("no-such-command"), "unknown_command", false, true},
 		{"flag", cobraError("info", "--no-such-flag"), "invalid_arguments", false, true},
 		{"argument count", cobraError("info"), "invalid_arguments", false, true},
-		{"book", errors.New(`book "unknown" not found`), "book_not_found", false, true},
-		{"page", errors.New(`page "unknown" not found in Sample Science`), "page_not_found", false, true},
+		{"book", fmt.Errorf(`book "unknown" %w`, openstax.ErrBookNotFound), "book_not_found", false, true},
+		{"page", fmt.Errorf(`page "unknown" %w in Sample Science`, openstax.ErrPageNotFound), "page_not_found", false, true},
 		{"deadline", context.DeadlineExceeded, "timeout", true, true},
-		{"rate limit", errors.New("GET https://example.org: HTTP 429: too many requests"), "rate_limited", true, true},
-		{"upstream", errors.New("GET https://example.org: HTTP 503: unavailable"), "upstream_error", true, true},
+		{"rate limit", openstax.StatusError{URL: "https://example.org", Status: 429, Body: "too many requests"}, "rate_limited", true, true},
+		{"upstream", openstax.StatusError{URL: "https://example.org", Status: 503, Body: "unavailable"}, "upstream_error", true, true},
 		{"network", &net.DNSError{Err: "no such host", Name: "example.invalid"}, "network_error", true, true},
 		{"file", &os.PathError{Op: "open", Path: "sample.pdf", Err: os.ErrPermission}, "file_error", false, true},
 		{"fallback", errors.New("unexpected response"), "operation_failed", false, false},

@@ -232,7 +232,7 @@ func textOf(n *xhtml.Node) string {
 
 func NormalizeText(s string) string {
 	var out []string
-	for _, line := range strings.Split(s, "\n") {
+	for line := range strings.SplitSeq(s, "\n") {
 		line = strings.Join(strings.Fields(html.UnescapeString(line)), " ")
 		if line != "" {
 			out = append(out, line)

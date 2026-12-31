@@ -21,7 +21,6 @@ type fakeOpenStaxClient struct {
 	book         openstax.Book
 	archive      openstax.ArchiveBook
 	pageHTML     map[string]string
-	getBody      []byte
 	downloadBody []byte
 	downloadErr  error
 	downloadURLs []string
@@ -49,10 +48,6 @@ func (f *fakeOpenStaxClient) PageXHTML(_ context.Context, _ openstax.ArchiveBook
 		return nil, "", fmt.Errorf("missing fake page %q", page.Slug)
 	}
 	return []byte(body), page.OpenStaxPageURL, nil
-}
-
-func (f *fakeOpenStaxClient) Get(context.Context, string) ([]byte, error) {
-	return f.getBody, nil
 }
 
 func (f *fakeOpenStaxClient) Download(_ context.Context, rawURL string, w io.Writer) (int64, error) {

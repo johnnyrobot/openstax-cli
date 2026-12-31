@@ -3,6 +3,7 @@ package openstax
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -16,6 +17,21 @@ const (
 	CatalogURL = BaseURL + "/apps/cms/api/books/?format=json"
 	UserAgent  = "openstax-pp-cli/0.1 (+https://github.com/openstax/openstax_api; OpenStax public catalog/archive client)"
 )
+
+var (
+	ErrBookNotFound = errors.New("not found")
+	ErrPageNotFound = errors.New("not found")
+)
+
+type StatusError struct {
+	URL    string
+	Status int
+	Body   string
+}
+
+func (e StatusError) Error() string {
+	return fmt.Sprintf("GET %s: HTTP %d: %s", e.URL, e.Status, e.Body)
+}
 
 type Client struct {
 	httpClient *http.Client
@@ -64,7 +80,7 @@ func (c *Client) Get(ctx context.Context, rawURL string) ([]byte, error) {
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
-		return nil, fmt.Errorf("GET %s: HTTP %d: %s", rawURL, resp.StatusCode, strings.TrimSpace(string(body)))
+		return nil, StatusError{rawURL, resp.StatusCode, strings.TrimSpace(string(body))}
 	}
 	return io.ReadAll(resp.Body)
 }
@@ -85,7 +101,7 @@ func (c *Client) Download(ctx context.Context, rawURL string, w io.Writer) (int6
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
-		return 0, fmt.Errorf("GET %s: HTTP %d: %s", rawURL, resp.StatusCode, strings.TrimSpace(string(body)))
+		return 0, StatusError{rawURL, resp.StatusCode, strings.TrimSpace(string(body))}
 	}
 	return io.Copy(w, resp.Body)
 }
@@ -128,7 +144,7 @@ func (c *Client) ResolveBook(ctx context.Context, ref string) (Book, error) {
 	if fallback != nil {
 		return *fallback, nil
 	}
-	return Book{}, fmt.Errorf("book %q not found; run 'openstax-pp-cli search %q'", ref, ref)
+	return Book{}, fmt.Errorf("book %q %w; run 'openstax-pp-cli search %q'", ref, ErrBookNotFound, ref)
 }
 
 func (c *Client) ArchiveBook(ctx context.Context, book Book) (ArchiveBook, error) {
