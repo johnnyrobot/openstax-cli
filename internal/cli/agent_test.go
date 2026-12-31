@@ -2,8 +2,11 @@ package cli
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
+	"net"
+	"os"
 	"strings"
 	"testing"
 
@@ -186,5 +189,51 @@ func TestAgentDownloadRequiresExplicitOutputBeforeNetworkAccess(t *testing.T) {
 	}
 	if got.Error.Code != "output_required" {
 		t.Fatalf("error code = %q, want output_required", got.Error.Code)
+	}
+}
+
+func TestClassifyAgentError(t *testing.T) {
+	cobraError := func(args ...string) error {
+		t.Helper()
+		_, _, err := executeWithFake(t, &fakeOpenStaxClient{}, args...)
+		if err == nil {
+			t.Fatalf("expected Cobra to reject %q", args)
+		}
+		return err
+	}
+
+	tests := []struct {
+		name       string
+		err        error
+		code       string
+		retryable  bool
+		suggestion bool
+	}{
+		{"input", &agentInputError{Code: "invalid_offset", Message: "negative offset", Suggestion: "Use zero."}, "invalid_offset", false, true},
+		{"command", cobraError("no-such-command"), "unknown_command", false, true},
+		{"flag", cobraError("info", "--no-such-flag"), "invalid_arguments", false, true},
+		{"argument count", cobraError("info"), "invalid_arguments", false, true},
+		{"book", errors.New(`book "unknown" not found`), "book_not_found", false, true},
+		{"page", errors.New(`page "unknown" not found in Sample Science`), "page_not_found", false, true},
+		{"deadline", context.DeadlineExceeded, "timeout", true, true},
+		{"rate limit", errors.New("GET https://example.org: HTTP 429: too many requests"), "rate_limited", true, true},
+		{"upstream", errors.New("GET https://example.org: HTTP 503: unavailable"), "upstream_error", true, true},
+		{"network", &net.DNSError{Err: "no such host", Name: "example.invalid"}, "network_error", true, true},
+		{"file", &os.PathError{Op: "open", Path: "sample.pdf", Err: os.ErrPermission}, "file_error", false, true},
+		{"fallback", errors.New("unexpected response"), "operation_failed", false, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := classifyAgentError(tt.err)
+			if got.Code != tt.code {
+				t.Errorf("code = %q for %v, want %q", got.Code, tt.err, tt.code)
+			}
+			if got.Retryable != tt.retryable {
+				t.Errorf("retryable = %t, want %t", got.Retryable, tt.retryable)
+			}
+			if (strings.TrimSpace(got.Suggestion) != "") != tt.suggestion {
+				t.Errorf("suggestion = %q, want present = %t", got.Suggestion, tt.suggestion)
+			}
+		})
 	}
 }

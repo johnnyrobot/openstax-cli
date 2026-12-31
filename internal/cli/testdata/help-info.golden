@@ -1,0 +1,13 @@
+Show catalog and archive metadata for a textbook.
+
+Usage:
+  openstax-pp-cli info BOOK [flags]
+
+Flags:
+  -h, --help   help for info
+
+Global Flags:
+      --agent              Use the compact, versioned agent JSON contract
+      --json               Output complete JSON
+      --no-cache           Ignore the cached catalog and fetch a fresh copy
+      --timeout duration   HTTP request timeout; for PDF downloads this bounds the response headers, not the transfer (default 1m0s)

@@ -1,0 +1,13 @@
+Check OpenStax catalog connectivity.
+
+Usage:
+  openstax-pp-cli doctor [flags]
+
+Flags:
+  -h, --help   help for doctor
+
+Global Flags:
+      --agent              Use the compact, versioned agent JSON contract
+      --json               Output complete JSON
+      --no-cache           Ignore the cached catalog and fetch a fresh copy
+      --timeout duration   HTTP request timeout; for PDF downloads this bounds the response headers, not the transfer (default 1m0s)
